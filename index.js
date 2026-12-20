@@ -1,7 +1,7 @@
 const httpService = require("http")
 const socketService = require("socket.io")
-const GetDate = new Date()
-
+// const GetDate = new Date()
+const pt = process.env.PORT || 3000;
 
 // Debug Consts.
 const isTesting = false
@@ -21,11 +21,11 @@ const serverLink = httpService.createServer(
 )
 // http://127.0.0.1:5500
 
-serverLink.listen(3000)
+serverLink.listen(pt)
 
 // socket estup
 const io = socketService(serverLink, {cors:{
-    origin: "http://127.0.0.1:5500",
+    origin: ["http://127.0.0.1:5500", "https://simplyjustbasedmode.github.io"],
     methods: ["GET", "POST"]
 }})
 
