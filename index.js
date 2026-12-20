@@ -144,6 +144,7 @@ function createEvent(clientData, clientSocket) {
         hn4:0,
 
         playerOrder: [],
+        currentTimeout: null,
 
         theme: "None",
         themeimage: ""
@@ -244,6 +245,22 @@ function chatEvent(clientData, clientSocket) {
             }
         }
 
+        if ((Rooms[roomCode].hn3 != -1)) {
+            if (clientData.text.toLowerCase() == "!skip") {
+                
+                if (!(Rooms[roomCode].players[clientSocket.id].isHost)) { return }
+                if (!Rooms[roomCode].currentTimeout) { return }
+                if ((new Date().getTime() - Rooms[roomCode].currentRoundStartTime) >= 25000) {
+                    io.to(clientSocket.id).emit("serverMessage", {Message:`Unable to skip at this moment`, color:"red"})
+                    return
+                }
+
+                // clearTimeout(Rooms[roomCode].currentTimeout)
+                Rooms[roomCode].Skip = true
+
+                return 
+            }
+        }
     } 
 
     for (const playersocketid of RoomToSocketId[roomCode]) {
@@ -472,6 +489,23 @@ function startGame(clientData, clientSocket) {
         let fCalled = [false, false, false, false]
 
         let mainInterval = setInterval(() => {
+
+            // skip function
+            if (!checkRoomDestruction()) {
+                if (Rooms[roomCode].Skip) {
+                    clearTimeout(Rooms[roomCode].currentTimeout)
+                    Rooms[roomCode].Skip = false
+
+                    Rooms[roomCode].guessVille = false
+                    songGuessingEndedFunction(currentShuffleOrder)
+                    currentLoopStatus = 3
+
+                    for (const playersocketid of RoomToSocketId[roomCode]) {
+                        io.to(playersocketid).emit('cleanUpForNewRound', {roundData:Rooms[roomCode].gameStatus})
+                    }
+                }
+            }
+
             switch (currentLoopStatus) {
                 // First initial load of starting game
                 case 0:
@@ -513,7 +547,8 @@ function startGame(clientData, clientSocket) {
                 case 2:
                     if (fCalled[2]) { return } else { fCalled[2] = true }
 
-                    setTimeout(() => {
+
+                    Rooms[roomCode].currentTimeout = setTimeout(() => {
                         if (!checkRoomDestruction()) {
                             Rooms[roomCode].guessVille = false
                             songGuessingEndedFunction(currentShuffleOrder)
@@ -543,6 +578,10 @@ function startGame(clientData, clientSocket) {
                     if (fCalled[3]) { return } else { fCalled[3] = true }
 
                     setTimeout(() => {
+                        if (checkRoomDestruction()) {
+                            return
+                        }
+
                         Rooms[roomCode].hn1 = 0
                         Rooms[roomCode].hn2 = 0
                         Rooms[roomCode].sG = false
